@@ -1,0 +1,73 @@
+# ShiftSolver
+
+**A workforce shift scheduler where an ML model forecasts demand, a constraint solver (Google OR-Tools CP-SAT) builds a roster that is mathematically verified to break no hard rule, and LangGraph walks the manager through resolving conflicts when rules contradict each other.**
+
+![CI](https://github.com/YOUR_USERNAME/shiftsolver/actions/workflows/ci.yml/badge.svg)
+
+## Why
+
+Managers build rosters in spreadsheets and still end up with double-bookings, missed rest periods and blown budgets. An LLM asked to write a roster can't guarantee validity either. ShiftSolver pairs:
+
+1. **Forecasting**: a gradient-boosted model predicts hourly demand and converts it to required headcount per shift.
+2. **Solving**: CP-SAT returns a roster with a proof of status (`OPTIMAL`/`FEASIBLE`) or reports `INFEASIBLE` with the conflicting rules.
+3. **Orchestration**: LangGraph pauses on conflicts, offers solver-verified tradeoff options, and re-solves after the manager chooses.
+
+## Architecture
+
+```
+Raw staff messages ─► Constraint translator ─► typed, validated constraints ─┐
+(rule-based; optional LLM)                                                   │
+Hourly history ─► Forecaster ─► required headcount per shift ────────────────┤
+                                                                             ▼
+                                              CP-SAT solver ──OPTIMAL/FEASIBLE──► verified roster
+                                                    │
+                                               INFEASIBLE
+                                                    ▼
+                                  conflict core (minimized) ─► tradeoff options
+                                                    ▼
+                                      manager picks one (interrupt) ─► re-solve
+```
+
+## Roadmap
+
+- [x] **Phase 0**: Project skeleton, CI, pre-commit
+- [x] **Phase 1**: Forecaster + backtest vs seasonal-naive baseline
+- [ ] **Phase 2**: Typed constraint schema + CP-SAT model (hard rules, soft goals)
+- [ ] **Phase 3**: Infeasibility core extraction and minimization
+- [ ] **Phase 4**: Natural-language translator (rule-based first, optional LLM backend)
+- [ ] **Phase 5**: LangGraph flow with `interrupt()` and tradeoff advisor
+- [ ] **Phase 6**: Streamlit app (roster grid, forecast chart, verification badge)
+- [ ] **Phase 7**: Solver property tests, results table, demo GIF
+
+## Quickstart
+
+```bash
+python -m venv .venv && source .venv/bin/activate     # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"            # add ",boost" to use LightGBM
+python scripts/download_data.py    # real UCI Bike Sharing hourly data -> data/raw/hour.csv
+python scripts/run_forecast.py     # backtest + next week's required headcount
+pytest
+```
+
+## Forecaster (Phase 1)
+
+- **Data**: [UCI Bike Sharing](https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset), 17,379 real hourly rows (2011-2012). It stands in for customer traffic.
+- **Model**: LightGBM if installed, else scikit-learn `HistGradientBoostingRegressor`.
+- **Features**: hour, weekday, month, weekend flag, and same-hour demand 1-4 weeks ago. All lags are at least 168h, so a full week can be predicted directly with no leakage.
+- **Evaluation**: expanding-window backtest over the last 8 weeks of the dataset (retrained before each week, predicting the whole next week) against a "same hour last week" baseline.
+
+| Model | MAE (riders/hour) | RMSE |
+|---|---|---|
+| Seasonal-naive (same hour last week) | 72.47 | 119.88 |
+| **Gradient boosting (ratio target + holidays)** | **56.82** (-21.6%) | **89.34** (-25.5%) |
+| 75% model + 25% naive blend | 56.31 | 88.87 |
+
+**What I learned along the way:** the first version predicted raw demand and scored *2.2% worse* than the naive baseline on a 4-week window. Two causes: tree models cannot extrapolate beyond training values, so 2012's growth over 2011 hurt them, and the test weeks included Christmas. Fixing it meant predicting a ratio to the recent weekly level, adding US holiday flags, and testing over 8 weeks instead of 4. The blend weight was picked on the same backtest, so treat the 0.7-point blend gain as optimistic; the model-only row is the honest headline.
+
+**Holiday calendar:** the dataset is from Washington DC, so US federal holidays are used. For other regions, the calendar should match where the demand data was collected.
+
+- **Headcount**: `ceil(peak forecast hour in the shift / customers_per_staff_hour)`. The capacity ratio is a **manager-set policy**, not learned.
+
+## License
+
+MIT
