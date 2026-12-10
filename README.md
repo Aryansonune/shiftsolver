@@ -2,7 +2,7 @@
 
 **A workforce shift scheduler where an ML model forecasts demand, a constraint solver (Google OR-Tools CP-SAT) builds a roster that is mathematically verified to break no hard rule, and LangGraph walks the manager through resolving conflicts when rules contradict each other.**
 
-![CI](https://github.com/YOUR_USERNAME/shiftsolver/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/Aryansonune/shiftsolver/actions/workflows/ci.yml/badge.svg)
 
 ## Why
 
