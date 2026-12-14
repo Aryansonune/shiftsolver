@@ -26,7 +26,7 @@ def series() -> pd.Series:
     idx = pd.date_range("2024-03-04", periods=WEEK * 14, freq="h")
     hours = np.asarray(idx.hour)
     daily = 60 + 50 * np.clip(np.sin((hours - 6) / 24 * 2 * np.pi), -0.3, 1)
-    weekly = np.where(np.asarray(idx.dayofweek) >= 5, 1.4, 1.0)
+    weekly = np.where(np.asarray(idx.day_of_week) >= 5, 1.4, 1.0)
     growth = np.linspace(1.0, 1.8, len(idx))
     noise = rng.normal(0, 10, len(idx))
     return pd.Series(np.clip(daily * weekly * growth + noise, 0, None), index=idx)

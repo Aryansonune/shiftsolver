@@ -70,9 +70,9 @@ def build_features(series: pd.Series) -> pd.DataFrame:
     idx = series.index
     df = pd.DataFrame(index=idx)
     df["hour"] = idx.hour
-    df["dow"] = idx.dayofweek
+    df["dow"] = idx.day_of_week
     df["month"] = idx.month
-    df["is_weekend"] = (idx.dayofweek >= 5).astype(int)
+    df["is_weekend"] = (idx.day_of_week >= 5).astype(int)
     df["is_holiday"] = holiday_flags(idx)
     df["lag_168_holiday"] = holiday_flags(idx - pd.Timedelta(hours=WEEK))
 

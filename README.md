@@ -32,8 +32,9 @@ Hourly history ─► Forecaster ─► required headcount per shift ───�
 
 - [x] **Phase 0**: Project skeleton, CI, pre-commit
 - [x] **Phase 1**: Forecaster + backtest vs seasonal-naive baseline
-- [ ] **Phase 2**: Typed constraint schema + CP-SAT model (hard rules, soft goals)
-- [ ] **Phase 3**: Infeasibility core extraction and minimization
+- [x] **Phase 2**: Typed constraint schema + CP-SAT model (hard rules, soft goals)
+- [x] **Phase 3a**: Minimal conflict extraction (delivered with the Phase 2 solver)
+- [ ] **Phase 3b**: Tradeoff options, computed and re-verified by the solver
 - [ ] **Phase 4**: Natural-language translator (rule-based first, optional LLM backend)
 - [ ] **Phase 5**: LangGraph flow with `interrupt()` and tradeoff advisor
 - [ ] **Phase 6**: Streamlit app (roster grid, forecast chart, verification badge)
@@ -67,6 +68,19 @@ pytest
 **Holiday calendar:** the dataset is from Washington DC, so US federal holidays are used. For other regions, the calendar should match where the demand data was collected.
 
 - **Headcount**: `ceil(peak forecast hour in the shift / customers_per_staff_hour)`. The capacity ratio is a **manager-set policy**, not learned.
+
+## Solver (Phase 2)
+
+- **Typed rules** (`schema.py`): every rule is a validated Pydantic object (unavailability, max hours, minimum rest, required headcount, payroll cap, time-off preferences). Unknown staff or shifts are rejected, so a mis-parsed message fails loudly instead of producing a wrong roster.
+- **CP-SAT model** (`solver.py`): one yes/no variable per (person, day, shift). Hard rules are constraints; soft goals (granted time-off, fair spread of shifts, low payroll) are in the objective.
+- **Independent verification** (`verify.py`): plain Python that re-checks every hard rule on the returned roster. The "0 Rule Violations" badge comes from this checker, not from the solver, so an encoding bug cannot hide itself.
+- **Conflict detection**: the roster is solved with every rule applied directly (fast). If that is `INFEASIBLE`, a deletion filter switches each rule off in turn and keeps it off when the rest is still impossible. What remains is a minimal set of rules that cannot all hold. Phase 3 turns that set into tradeoff options.
+- **Scope**: a single role per shift; shifts must not cross midnight.
+
+```bash
+python scripts/demo_solve.py            # verified roster for next week's forecast
+python scripts/demo_solve.py --break    # impossible rules -> INFEASIBLE + the conflicting rules
+```
 
 ## License
 
