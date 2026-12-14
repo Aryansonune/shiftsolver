@@ -25,9 +25,36 @@ from shiftsolver.schema import (
 from shiftsolver.solver import solve
 
 NAMES = [
-    "Ananya", "Rohan", "Priya", "Arjun", "Meera", "Kabir", "Isha", "Vikram", "Neha", "Aditya",
-    "Sneha", "Rahul", "Pooja", "Karan", "Divya", "Siddharth", "Riya", "Manish", "Tanvi", "Yash",
-    "Kavya", "Harsh", "Nisha", "Varun", "Aarti", "Dev", "Simran", "Nikhil", "Shreya", "Aman",
+    "Ananya",
+    "Rohan",
+    "Priya",
+    "Arjun",
+    "Meera",
+    "Kabir",
+    "Isha",
+    "Vikram",
+    "Neha",
+    "Aditya",
+    "Sneha",
+    "Rahul",
+    "Pooja",
+    "Karan",
+    "Divya",
+    "Siddharth",
+    "Riya",
+    "Manish",
+    "Tanvi",
+    "Yash",
+    "Kavya",
+    "Harsh",
+    "Nisha",
+    "Varun",
+    "Aarti",
+    "Dev",
+    "Simran",
+    "Nikhil",
+    "Shreya",
+    "Aman",
 ]
 
 
@@ -62,8 +89,9 @@ def main() -> int:
         ]
         constraints.append(RequireStaff(day=worst.day, shift=worst.shift, count=worst.required))
 
-    problem = Problem(staff=staff, shifts=cfg.shifts, demand=demand, constraints=constraints,
-                      start_date=start)
+    problem = Problem(
+        staff=staff, shifts=cfg.shifts, demand=demand, constraints=constraints, start_date=start
+    )
     print(f"{len(staff)} staff, {shifts_needed} shifts needed this week")
     result = solve(problem)
     print(result.badge(), f"({result.solve_seconds:.2f}s)")

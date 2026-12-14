@@ -82,7 +82,9 @@ def unmet_preferences(problem: Problem, roster: set[Assignment]) -> list[str]:
     for c in problem.constraints:
         if c.kind != "prefer_off":
             continue
-        if any(s == c.staff and d == c.day and (c.shift is None or sh == c.shift)
-               for s, d, sh in roster):
+        if any(
+            s == c.staff and d == c.day and (c.shift is None or sh == c.shift)
+            for s, d, sh in roster
+        ):
             missed.append(c.id)
     return missed
