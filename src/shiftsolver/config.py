@@ -19,6 +19,7 @@ class Settings:
     customers_per_staff_hour: float = 40.0
     min_staff_per_shift: int = 1
     backtest_weeks: int = 8
+    holiday_region: str = "US"  # "US", "IN" or the path of a CSV with a `date` column
     shifts: dict[str, tuple[int, int]] = field(default_factory=lambda: dict(DEFAULT_SHIFTS))
 
     @classmethod
@@ -30,4 +31,5 @@ class Settings:
             ),
             min_staff_per_shift=int(os.environ.get("MIN_STAFF_PER_SHIFT", cls.min_staff_per_shift)),
             backtest_weeks=int(os.environ.get("BACKTEST_WEEKS", cls.backtest_weeks)),
+            holiday_region=os.environ.get("HOLIDAY_REGION", cls.holiday_region),
         )

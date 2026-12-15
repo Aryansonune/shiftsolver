@@ -49,6 +49,21 @@ def test_holiday_flags():
     assert list(holiday_flags(idx)) == [1, 0]
 
 
+def test_holiday_regions(tmp_path):
+    idx = pd.to_datetime(["2013-01-26 10:00", "2013-01-27 10:00"])
+    csv = tmp_path / "days.csv"
+    csv.write_text("date,name\n2013-01-27,Shop anniversary\n")
+    assert list(holiday_flags(idx, str(csv))) == [0, 1]
+    with pytest.raises(ValueError, match="Unknown holiday region"):
+        holiday_flags(idx, "Mars")
+
+
+def test_indian_holidays():
+    pytest.importorskip("holidays")
+    idx = pd.to_datetime(["2013-01-26 10:00", "2013-01-27 10:00", "2024-12-25 10:00"])
+    assert list(holiday_flags(idx, "IN")) == [1, 0, 1]  # Republic Day, nothing, Christmas
+
+
 def test_features_have_no_leakage(series):
     feats = build_features(series)
     t = series.index[WEEK * 5 + 7]

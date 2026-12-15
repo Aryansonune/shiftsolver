@@ -8,7 +8,14 @@ import pandas as pd
 
 from shiftsolver.config import Settings
 from shiftsolver.forecast import forecast_next_week, load_hourly, required_headcount
-from shiftsolver.schema import MaxHours, MinRest, Problem, Staff, demand_from_headcount
+from shiftsolver.schema import (
+    Constraint,
+    MaxHours,
+    MinRest,
+    Problem,
+    Staff,
+    demand_from_headcount,
+)
 
 NAMES = [
     "Ananya", "Rohan", "Priya", "Arjun", "Meera", "Kabir", "Isha", "Vikram", "Neha", "Aditya",
@@ -20,10 +27,14 @@ NAMES = [
 def sample_forecast(cfg: Settings | None = None) -> pd.Series:
     """Hourly demand forecast for the 7 days after the end of the dataset."""
     cfg = cfg or Settings.from_env()
-    return forecast_next_week(load_hourly(cfg.data_path))
+    return forecast_next_week(load_hourly(cfg.data_path), region=cfg.holiday_region)
 
 
-def build_sample_problem(cfg: Settings | None = None, forecast: pd.Series | None = None) -> Problem:
+def build_sample_problem(
+    cfg: Settings | None = None,
+    forecast: pd.Series | None = None,
+    extra_constraints: list[Constraint] | None = None,
+) -> Problem:
     """Forecast next week from the real dataset and wrap it in a problem with sensible defaults."""
     cfg = cfg or Settings.from_env()
     if forecast is None:
@@ -42,7 +53,7 @@ def build_sample_problem(cfg: Settings | None = None, forecast: pd.Series | None
         staff=staff,
         shifts=cfg.shifts,
         demand=demand,
-        constraints=[MaxHours(hours=40), MinRest(hours=11)],
+        constraints=[MaxHours(hours=40), MinRest(hours=11), *(extra_constraints or [])],
         start_date=start,
     )
 

@@ -31,8 +31,8 @@ DEFAULT_MESSAGES = "Ananya cannot work Wednesday evening\nArjun would prefer Sun
 
 
 @st.cache_data(show_spinner="Forecasting next week's demand...")
-def load(data_path: str):
-    cfg = replace(Settings.from_env(), data_path=data_path)
+def load(data_path: str, region: str):
+    cfg = replace(Settings.from_env(), data_path=data_path, holiday_region=region)
     forecast = sample_forecast(cfg)
     problem = build_sample_problem(cfg, forecast)
     return problem.model_dump(mode="json"), forecast
@@ -52,6 +52,7 @@ def show_roster(problem: Problem, assignments) -> None:
         grid = roster_by_person(problem, assignments)
         st.dataframe(
             grid.style.map(lambda v: f"background-color: {colours.get(v, '')}"),
+            column_config={"_index": st.column_config.Column("Staff", width="medium")},
         )
     with by_slot:
         st.dataframe(roster_by_slot(problem, assignments))
@@ -89,7 +90,17 @@ if not Path(cfg.data_path).exists():
         st.error(f"Demand data not found at `{cfg.data_path}` and download failed: {exc}")
         st.stop()
 
-problem_data, forecast = load(cfg.data_path)
+HOLIDAY_CALENDARS = {"US federal holidays": "US", "Indian public holidays": "IN"}
+
+with st.sidebar:
+    st.header("Demand forecast")
+    calendar = st.selectbox("Holiday calendar", list(HOLIDAY_CALENDARS), key="calendar")
+    st.caption(
+        "The sample demand data is from Washington DC, so the US calendar fits it best. "
+        "Pick the calendar that matches where your own demand data comes from."
+    )
+
+problem_data, forecast = load(cfg.data_path, HOLIDAY_CALENDARS[calendar])
 base = Problem.model_validate(problem_data)
 
 with st.sidebar:

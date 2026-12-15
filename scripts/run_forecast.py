@@ -19,11 +19,11 @@ def main() -> int:
         return 1
     series = load_hourly(cfg.data_path)
     print(f"Loaded {len(series):,} hourly rows: {series.index[0]} -> {series.index[-1]}")
-    res = backtest(series, weeks=cfg.backtest_weeks)
+    res = backtest(series, weeks=cfg.backtest_weeks, region=cfg.holiday_region)
     print("Backtest:", res.summary())
     blend = res.best_blend
     print(f"\nUsing naive weight {blend:.2f} for the forecast below.\n")
-    fc = forecast_next_week(series, blend=blend)
+    fc = forecast_next_week(series, blend=blend, region=cfg.holiday_region)
     hc = required_headcount(fc, cfg.shifts, cfg.customers_per_staff_hour, cfg.min_staff_per_shift)
     print(hc.to_string(index=False))
     return 0

@@ -12,6 +12,7 @@ dependencies = [
     "ortools>=9.10",
     "langgraph>=0.4",
     "streamlit>=1.38",
+    "holidays>=0.50",
 ]
 
 [project.optional-dependencies]

@@ -6,7 +6,8 @@ Design notes
   predicted from history without feeding predictions back in. This also rules out leakage.
 * The model predicts a RATIO: demand / recent weekly level. Tree models cannot extrapolate past
   the values seen in training, so a scale-free ratio copes with year-over-year growth.
-* US federal holiday flags (the UCI data is from Washington DC) for the target hour and for the
+* Holiday flags: US federal by default (the UCI data is from Washington DC), or India, or a CSV,
+  for the target hour and for the
   same hour one week earlier (when last week was a holiday, "same as last week" is a bad guess).
 * Uses LightGBM when installed, otherwise scikit-learn's HistGradientBoostingRegressor.
 * The baseline is "same hour last week". We also report blends of model and baseline.
@@ -58,14 +59,35 @@ def to_hourly_series(s: pd.Series) -> pd.Series:
 
 
 # ------------------------------------------------------------------------ features
-def holiday_flags(idx: pd.DatetimeIndex) -> np.ndarray:
-    """1 where the calendar day is a US federal holiday, else 0."""
+def holiday_dates(start: pd.Timestamp, end: pd.Timestamp, region: str = "US") -> pd.DatetimeIndex:
+    """Holiday dates between start and end.
+
+    region: "US" (federal holidays), "IN" (India, via the `holidays` package), or the path of
+    a CSV file with a `date` column (one holiday per row) for any other calendar.
+    """
+    key = region.strip()
+    if key.upper() == "US":
+        return USFederalHolidayCalendar().holidays(start=start, end=end)
+    if key.upper() in ("IN", "INDIA"):
+        try:
+            import holidays
+        except ImportError as exc:  # pragma: no cover - holidays is a declared dependency
+            raise RuntimeError("Indian holidays need the package: pip install holidays") from exc
+        found = holidays.India(years=range(start.year, end.year + 1))
+        return pd.DatetimeIndex(sorted(pd.Timestamp(d) for d in found))
+    if key.lower().endswith(".csv"):
+        return pd.DatetimeIndex(pd.to_datetime(pd.read_csv(key)["date"])).normalize()
+    raise ValueError(f"Unknown holiday region {region!r}: use 'US', 'IN' or a CSV file path.")
+
+
+def holiday_flags(idx: pd.DatetimeIndex, region: str = "US") -> np.ndarray:
+    """1 where the calendar day is a holiday in `region`, else 0."""
     days = idx.normalize()
-    hol = USFederalHolidayCalendar().holidays(start=days.min(), end=days.max())
+    hol = holiday_dates(days.min(), days.max(), region)
     return np.asarray(days.isin(hol)).astype(int)
 
 
-def build_features(series: pd.Series) -> pd.DataFrame:
+def build_features(series: pd.Series, region: str = "US") -> pd.DataFrame:
     """Calendar, holiday, lag and level features. `series` may extend into the future with NaN."""
     idx = series.index
     df = pd.DataFrame(index=idx)
@@ -73,8 +95,8 @@ def build_features(series: pd.Series) -> pd.DataFrame:
     df["dow"] = idx.day_of_week
     df["month"] = idx.month
     df["is_weekend"] = (idx.day_of_week >= 5).astype(int)
-    df["is_holiday"] = holiday_flags(idx)
-    df["lag_168_holiday"] = holiday_flags(idx - pd.Timedelta(hours=WEEK))
+    df["is_holiday"] = holiday_flags(idx, region)
+    df["lag_168_holiday"] = holiday_flags(idx - pd.Timedelta(hours=WEEK), region)
 
     for k in (1, 2, 3, 4):
         df[f"lag_{WEEK * k}"] = series.shift(WEEK * k)
@@ -171,10 +193,12 @@ class BacktestResult:
         )
 
 
-def backtest(series: pd.Series, weeks: int = 8, backend: str = "auto") -> BacktestResult:
+def backtest(
+    series: pd.Series, weeks: int = 8, backend: str = "auto", region: str = "US"
+) -> BacktestResult:
     """Expanding-window backtest: for each of the last `weeks` weeks, train on everything
     before that week and predict the whole week."""
-    feats = build_features(series)
+    feats = build_features(series, region)
     valid = feats.dropna(subset=REQUIRED)
     n = len(series)
     ys, ps, ns = [], [], []
@@ -198,14 +222,16 @@ def backtest(series: pd.Series, weeks: int = 8, backend: str = "auto") -> Backte
 
 
 # ------------------------------------------------------------------------ forecasting
-def forecast_next_week(series: pd.Series, backend: str = "auto", blend: float = 0.0) -> pd.Series:
+def forecast_next_week(
+    series: pd.Series, backend: str = "auto", blend: float = 0.0, region: str = "US"
+) -> pd.Series:
     """Train on all history and predict the 168 hours after the last timestamp.
 
     blend: weight (0..1) on the seasonal-naive guess; 0 = pure model.
     """
     future_idx = pd.date_range(series.index[-1] + pd.Timedelta("1h"), periods=WEEK, freq="h")
     extended = pd.concat([series, pd.Series(np.nan, index=future_idx)])
-    feats = build_features(extended)
+    feats = build_features(extended, region)
     train = feats.loc[series.index].dropna(subset=REQUIRED)
     model = _fit(train, series, backend)
     future = feats.loc[future_idx]

@@ -2,6 +2,8 @@
 
 **A workforce shift scheduler where an ML model forecasts demand, a constraint solver (Google OR-Tools CP-SAT) builds a roster that is mathematically verified to break no hard rule, and LangGraph walks the manager through resolving conflicts when rules contradict each other.**
 
+**Live demo: https://shiftsolver.streamlit.app**
+
 ![CI](https://github.com/Aryansonune/shiftsolver/actions/workflows/ci.yml/badge.svg)
 
 
@@ -99,7 +101,7 @@ pytest
 
 **What I learned along the way:** the first version predicted raw demand and scored *2.2% worse* than the naive baseline on a 4-week window. Two causes: tree models cannot extrapolate beyond training values, so 2012's growth over 2011 hurt them, and the test weeks included Christmas. Fixing it meant predicting a ratio to the recent weekly level, adding US holiday flags, and testing over 8 weeks instead of 4. The blend weight was picked on the same backtest, so treat the 0.7-point blend gain as optimistic; the model-only row is the honest headline.
 
-**Holiday calendar:** the dataset is from Washington DC, so US federal holidays are used. For other regions, the calendar should match where the demand data was collected.
+**Holiday calendar:** US federal holidays by default, because the sample dataset is from Washington DC. Set `HOLIDAY_REGION=IN` (or pick "Indian public holidays" in the app) for Indian holidays, or point it at a CSV file with a `date` column for any other calendar. Match it to where your own demand data comes from: on the DC sample data, the US calendar is the right one.
 
 - **Headcount**: `ceil(peak forecast hour in the shift / customers_per_staff_hour)`. The capacity ratio is a **manager-set policy**, not learned.
 
