@@ -4,11 +4,39 @@
 
 ![CI](https://github.com/Aryansonune/shiftsolver/actions/workflows/ci.yml/badge.svg)
 
-<img width="1470" height="956" alt="Screenshot 2026-12-15 at 5 28 39 PM" src="https://github.com/user-attachments/assets/304f07ba-d725-4849-9bdc-250418da006d" />
-<img width="1470" height="956" alt="Screenshot 2026-12-15 at 5 28 46 PM" src="https://github.com/user-attachments/assets/83667b62-00f8-4890-9e8c-ab3f4e24cfd5" />
-<img width="1470" height="956" alt="Screenshot 2026-12-15 at 5 29 04 PM" src="https://github.com/user-attachments/assets/b49d84d5-0b81-428b-b1bf-fd8d9405cbbc" />
-<img width="1470" height="956" alt="Screenshot 2026-12-15 at 5 29 11 PM" src="https://github.com/user-attachments/assets/92ce1cd7-ac73-4c8e-b65f-f18458c5c801" />
-<img width="1470" height="956" alt="Screenshot 2026-12-15 at 5 34 04 PM" src="https://github.com/user-attachments/assets/7e2eb7a6-183d-422e-8383-8617ee44e31f" />
+
+## Demo
+
+<img src="https://github.com/user-attachments/assets/304f07ba-d725-4849-9bdc-250418da006d" width="800" alt="1. Forecast chart, policy panel and the staff messages box">
+
+*1. Forecast chart, policy panel and the staff messages box*
+
+<img src="https://github.com/user-attachments/assets/83667b62-00f8-4890-9e8c-ab3f4e24cfd5" width="800" alt="2. Verified roster: green badge, `0 Rule Violations`, per-person grid">
+
+*2. Verified roster: green badge, `0 Rule Violations`, per-person grid*
+
+<img src="https://github.com/user-attachments/assets/b49d84d5-0b81-428b-b1bf-fd8d9405cbbc" width="800" alt="3. Conflicting rules: red `INFEASIBLE` badge with the minimal conflict">
+
+*3. Conflicting rules: red `INFEASIBLE` badge with the minimal conflict*
+
+<img src="https://github.com/user-attachments/assets/92ce1cd7-ac73-4c8e-b65f-f18458c5c801" width="800" alt="4. Verified options the manager can pick from">
+
+*4. Verified options the manager can pick from*
+
+<img src="https://github.com/user-attachments/assets/7e2eb7a6-183d-422e-8383-8617ee44e31f" width="800" alt="5. After choosing an option: re-solved, re-verified, green again">
+
+*5. After choosing an option: re-solved, re-verified, green again*
+
+## Results
+
+| What | Result |
+|---|---|
+| Demand forecast error (MAE, 8-week backtest) | **56.8** vs 72.5 for the seasonal-naive baseline (-21.6%) |
+| Demand forecast error (RMSE) | **89.3** vs 119.9 (-25.5%) |
+| Sample roster | 30 staff, 120 shifts, **0 rule violations**, payroll Rs 129,600 |
+| Every roster | re-checked by an independent verifier, not just the solver |
+| Impossible request | solver reports `INFEASIBLE` and names the 21 rules that clash |
+| Resolution options | each one re-solved and verified before it is offered (e.g. Rs 129,680 or Rs 120,080) |
 
 ## Why
 
