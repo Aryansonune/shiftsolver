@@ -4,6 +4,12 @@
 
 ![CI](https://github.com/Aryansonune/shiftsolver/actions/workflows/ci.yml/badge.svg)
 
+<img width="1470" height="956" alt="Screenshot 2026-12-15 at 5 28 39 PM" src="https://github.com/user-attachments/assets/304f07ba-d725-4849-9bdc-250418da006d" />
+<img width="1470" height="956" alt="Screenshot 2026-12-15 at 5 28 46 PM" src="https://github.com/user-attachments/assets/83667b62-00f8-4890-9e8c-ab3f4e24cfd5" />
+<img width="1470" height="956" alt="Screenshot 2026-12-15 at 5 29 04 PM" src="https://github.com/user-attachments/assets/b49d84d5-0b81-428b-b1bf-fd8d9405cbbc" />
+<img width="1470" height="956" alt="Screenshot 2026-12-15 at 5 29 11 PM" src="https://github.com/user-attachments/assets/92ce1cd7-ac73-4c8e-b65f-f18458c5c801" />
+<img width="1470" height="956" alt="Screenshot 2026-12-15 at 5 34 04 PM" src="https://github.com/user-attachments/assets/7e2eb7a6-183d-422e-8383-8617ee44e31f" />
+
 ## Why
 
 Managers build rosters in spreadsheets and still end up with double-bookings, missed rest periods and blown budgets. An LLM asked to write a roster can't guarantee validity either. ShiftSolver pairs:
