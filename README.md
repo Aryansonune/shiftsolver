@@ -36,7 +36,7 @@ Hourly history ─► Forecaster ─► required headcount per shift ───�
 - [x] **Phase 3a**: Minimal conflict extraction (delivered with the Phase 2 solver)
 - [x] **Phase 3b**: Tradeoff options, computed and re-verified by the solver
 - [x] **Phase 4**: Natural-language translator (rule-based, no API key; LLM backend pluggable)
-- [ ] **Phase 5**: LangGraph flow with `interrupt()` and tradeoff advisor
+- [x] **Phase 5**: LangGraph flow with `interrupt()` and tradeoff advisor
 - [ ] **Phase 6**: Streamlit app (roster grid, forecast chart, verification badge)
 - [ ] **Phase 7**: Solver property tests, results table, demo GIF
 
@@ -99,6 +99,28 @@ Design rules:
 ```bash
 python scripts/demo_translate.py
 python scripts/demo_translate.py "Ananya cannot work Friday evening"
+```
+
+## Workflow (Phase 5)
+
+`flow.py` holds the workflow as plain functions, and `graph.py` wires them into **LangGraph**:
+
+```
+messages -> translate -> solve --verified--> done
+                           |
+                      INFEASIBLE
+                           v
+                 advise -> choose (interrupt: the manager decides) -> apply -> solve again
+```
+
+- **Real human-in-the-loop**: the manager's decision is a LangGraph `interrupt()`. The graph pauses with its state saved by a checkpointer and continues when the answer arrives (`Scheduler.choose("A")`). Declining stops without changing any rule.
+- **Bounded**: at most 4 rounds of conflict resolution, so the loop cannot run forever.
+- **Testable without the framework**: the steps take their solver, advisor and "ask" function as arguments, so the workflow logic is tested with a fake solver, and the LangGraph wiring is tested separately.
+- **Plain-data state**: everything in the graph state is JSON-friendly, so it can be checkpointed and shown in a UI.
+
+```bash
+python scripts/demo_graph.py              # impossible request -> options -> you choose -> verified roster
+python scripts/demo_graph.py --choose A   # answer automatically
 ```
 
 ## License
