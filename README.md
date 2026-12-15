@@ -35,7 +35,7 @@ Hourly history ─► Forecaster ─► required headcount per shift ───�
 - [x] **Phase 2**: Typed constraint schema + CP-SAT model (hard rules, soft goals)
 - [x] **Phase 3a**: Minimal conflict extraction (delivered with the Phase 2 solver)
 - [x] **Phase 3b**: Tradeoff options, computed and re-verified by the solver
-- [ ] **Phase 4**: Natural-language translator (rule-based first, optional LLM backend)
+- [x] **Phase 4**: Natural-language translator (rule-based, no API key; LLM backend pluggable)
 - [ ] **Phase 5**: LangGraph flow with `interrupt()` and tradeoff advisor
 - [ ] **Phase 6**: Streamlit app (roster grid, forecast chart, verification badge)
 - [ ] **Phase 7**: Solver property tests, results table, demo GIF
@@ -85,6 +85,21 @@ python scripts/demo_solve.py --break    # impossible rules -> INFEASIBLE + the c
 ## Tradeoff advisor (Phase 3b)
 
 When the rules clash, `advisor.py` turns the minimal conflict into up to three options. For each conflicting rule it tries the mildest change first (raise the payroll cap, raise an hour limit, shorten the rest gap, ask the cheapest staff to cover a shift they marked unavailable, or run a shift with fewer staff than the forecast), re-solves, and offers the change **only if the new roster passes the independent checker**. A shift's forecast and any manager requirement for it count as one headcount. The best option of each kind is kept and they are listed in this order: policy limits the manager owns, then people's time, then service level. No language model is involved, so no option can be invented.
+
+## Message translator (Phase 4)
+
+`translate.py` turns pasted staff messages into the typed rules the solver understands, with **no API key and no language model**: a rule-based parser recognises unavailability ("Ananya cannot work Wednesday evening", "I have an exam Tuesday evening"), soft preferences ("would prefer Sunday off"), weekly hour caps, minimum rest ("no evening to morning back-to-back"), required headcount and payroll caps ("keep payroll under Rs 45,000" or "45k").
+
+Design rules:
+- **Nothing is silently dropped.** Every message either becomes validated constraint objects or comes back with a reason ("shift 'night' is not defined", "no staff member recognised", "staff types such as part-timers are not defined").
+- **Assumptions are surfaced.** If a message does not name people ("give 4 of 5 staff Saturday evening off"), the parser picks some and says so in a note for the manager to confirm.
+- **The schema is the safety net.** Impossible values (need 0 staff, 30 hours of rest) are rejected by validation, not crashed on.
+- **Pluggable.** Anything that returns the same `ParsedLine` objects (for example an LLM translator) can replace `RuleBasedTranslator`; the solver only ever sees validated objects.
+
+```bash
+python scripts/demo_translate.py
+python scripts/demo_translate.py "Ananya cannot work Friday evening"
+```
 
 ## License
 
