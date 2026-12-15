@@ -42,10 +42,16 @@ def badge_texts(at):
 
 
 def test_missing_data_shows_instructions(tmp_path, monkeypatch):
+    import shiftsolver.data
+
+    def offline(path):
+        raise OSError("no network")
+
+    monkeypatch.setattr(shiftsolver.data, "ensure_data", offline)
     monkeypatch.setenv("DATA_PATH", str(tmp_path / "nope.csv"))
     at = AppTest.from_file(APP, default_timeout=60).run()
     assert not at.exception
-    assert any("download_data" in e.value for e in at.error)
+    assert any("download failed" in e.value for e in at.error)
 
 
 def test_normal_messages_give_a_verified_roster(data_file):
