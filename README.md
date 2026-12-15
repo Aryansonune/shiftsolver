@@ -37,7 +37,7 @@ Hourly history ─► Forecaster ─► required headcount per shift ───�
 - [x] **Phase 3b**: Tradeoff options, computed and re-verified by the solver
 - [x] **Phase 4**: Natural-language translator (rule-based, no API key; LLM backend pluggable)
 - [x] **Phase 5**: LangGraph flow with `interrupt()` and tradeoff advisor
-- [ ] **Phase 6**: Streamlit app (roster grid, forecast chart, verification badge)
+- [x] **Phase 6**: Streamlit app (roster grid, forecast chart, verification badge)
 - [ ] **Phase 7**: Solver property tests, results table, demo GIF
 
 ## Quickstart
@@ -122,6 +122,16 @@ messages -> translate -> solve --verified--> done
 python scripts/demo_graph.py              # impossible request -> options -> you choose -> verified roster
 python scripts/demo_graph.py --choose A   # answer automatically
 ```
+
+## Web app (Phase 6)
+
+```bash
+streamlit run streamlit_app.py
+```
+
+One page: the forecast chart, a policy panel (max hours, minimum rest, payroll cap), a box for staff messages and a **Forecast & Solve** button. The result is a coloured verification badge (`STATUS: OPTIMAL | 0 Rule Violations | Cost: Rs ...`) and the roster as a per-person grid, a per-shift calendar and a coverage check. If the rules clash, the page shows the conflicting rules and **Option A / B** buttons; choosing one re-solves and verifies before showing the roster. "Load an impossible example" reproduces the conflict on demand.
+
+Display logic lives in `viewmodel.py` (plain pandas, unit tested); the page itself is thin.
 
 ## License
 

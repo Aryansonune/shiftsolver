@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import math
 
+import pandas as pd
+
 from shiftsolver.config import Settings
 from shiftsolver.forecast import forecast_next_week, load_hourly, required_headcount
 from shiftsolver.schema import MaxHours, MinRest, Problem, Staff, demand_from_headcount
@@ -15,12 +17,19 @@ NAMES = [
 ]  # fmt: skip
 
 
-def build_sample_problem(cfg: Settings | None = None) -> Problem:
+def sample_forecast(cfg: Settings | None = None) -> pd.Series:
+    """Hourly demand forecast for the 7 days after the end of the dataset."""
+    cfg = cfg or Settings.from_env()
+    return forecast_next_week(load_hourly(cfg.data_path))
+
+
+def build_sample_problem(cfg: Settings | None = None, forecast: pd.Series | None = None) -> Problem:
     """Forecast next week from the real dataset and wrap it in a problem with sensible defaults."""
     cfg = cfg or Settings.from_env()
-    series = load_hourly(cfg.data_path)
+    if forecast is None:
+        forecast = sample_forecast(cfg)
     headcount = required_headcount(
-        forecast_next_week(series),
+        forecast,
         cfg.shifts,
         cfg.customers_per_staff_hour,
         cfg.min_staff_per_shift,
