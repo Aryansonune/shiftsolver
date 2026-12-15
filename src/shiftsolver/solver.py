@@ -163,7 +163,7 @@ def _conflict_core(problem: Problem, rule_ids: list[str]) -> list[str]:
     return core
 
 
-def solve(problem: Problem, time_limit_s: float = 10.0) -> SolveResult:
+def solve(problem: Problem, time_limit_s: float = 10.0, find_core: bool = True) -> SolveResult:
     started = time.perf_counter()
     model, x, rules = _build(problem, None, with_objective=True)
     solver, name = _run(model, time_limit_s)
@@ -176,7 +176,7 @@ def solve(problem: Problem, time_limit_s: float = 10.0) -> SolveResult:
         result.objective = solver.objective_value
         result.violations = verify(problem, roster)  # independent check, not the solver's word
         result.unmet_preferences = unmet_preferences(problem, roster)
-    elif name == "INFEASIBLE":
+    elif name == "INFEASIBLE" and find_core:
         result.conflict_core = _conflict_core(problem, list(rules))
     result.solve_seconds = time.perf_counter() - started
     return result

@@ -34,7 +34,7 @@ Hourly history ─► Forecaster ─► required headcount per shift ───�
 - [x] **Phase 1**: Forecaster + backtest vs seasonal-naive baseline
 - [x] **Phase 2**: Typed constraint schema + CP-SAT model (hard rules, soft goals)
 - [x] **Phase 3a**: Minimal conflict extraction (delivered with the Phase 2 solver)
-- [ ] **Phase 3b**: Tradeoff options, computed and re-verified by the solver
+- [x] **Phase 3b**: Tradeoff options, computed and re-verified by the solver
 - [ ] **Phase 4**: Natural-language translator (rule-based first, optional LLM backend)
 - [ ] **Phase 5**: LangGraph flow with `interrupt()` and tradeoff advisor
 - [ ] **Phase 6**: Streamlit app (roster grid, forecast chart, verification badge)
@@ -81,6 +81,10 @@ pytest
 python scripts/demo_solve.py            # verified roster for next week's forecast
 python scripts/demo_solve.py --break    # impossible rules -> INFEASIBLE + the conflicting rules
 ```
+
+## Tradeoff advisor (Phase 3b)
+
+When the rules clash, `advisor.py` turns the minimal conflict into up to three options. For each conflicting rule it tries the mildest change first (raise the payroll cap, raise an hour limit, shorten the rest gap, ask the cheapest staff to cover a shift they marked unavailable, or run a shift with fewer staff than the forecast), re-solves, and offers the change **only if the new roster passes the independent checker**. A shift's forecast and any manager requirement for it count as one headcount. The best option of each kind is kept and they are listed in this order: policy limits the manager owns, then people's time, then service level. No language model is involved, so no option can be invented.
 
 ## License
 

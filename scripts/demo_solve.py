@@ -10,6 +10,7 @@ import math
 import sys
 from pathlib import Path
 
+from shiftsolver.advisor import suggest_options, summarize_conflict
 from shiftsolver.config import Settings
 from shiftsolver.forecast import forecast_next_week, load_hourly, required_headcount
 from shiftsolver.schema import (
@@ -98,11 +99,15 @@ def main() -> int:
 
     if result.status == "INFEASIBLE":
         print("\nThese rules cannot all be true at once:")
-        shown = result.conflict_core[:15]
-        for rid in shown:
-            print(f"  - {result.descriptions[rid]}")
-        if len(result.conflict_core) > len(shown):
-            print(f"  ... and {len(result.conflict_core) - len(shown)} more")
+        for line in summarize_conflict(problem, result):
+            print(f"  - {line}")
+        print("\nOptions (each one re-solved and verified):")
+        options = suggest_options(problem, result)
+        for option in options:
+            print(f"  {option.label}) {option.summary}")
+            print(f"     -> {option.result.badge()}")
+        if not options:
+            print("  none found: no single change to these rules fixes the conflict")
         return 0
 
     by_slot: dict[tuple[int, str], list[str]] = {}
