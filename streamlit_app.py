@@ -12,6 +12,7 @@ from pathlib import Path
 import streamlit as st
 
 from shiftsolver.config import Settings
+from shiftsolver.data import ensure_data
 from shiftsolver.graph import Scheduler
 from shiftsolver.sample import build_sample_problem, busiest_slot, sample_forecast
 from shiftsolver.schema import BudgetCap, MaxHours, MinRest, Problem
@@ -81,8 +82,12 @@ st.caption("Forecast demand, describe constraints in plain English, get a verifi
 
 cfg = Settings.from_env()
 if not Path(cfg.data_path).exists():
-    st.error(f"Demand data not found at `{cfg.data_path}`. Run `python scripts/download_data.py`.")
-    st.stop()
+    try:
+        with st.spinner("Downloading the demand dataset (first run only)..."):
+            ensure_data(cfg.data_path)
+    except Exception as exc:  # noqa: BLE001 - show any network problem to the user
+        st.error(f"Demand data not found at `{cfg.data_path}` and download failed: {exc}")
+        st.stop()
 
 problem_data, forecast = load(cfg.data_path)
 base = Problem.model_validate(problem_data)
